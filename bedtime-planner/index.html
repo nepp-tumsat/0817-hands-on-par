@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>就寝時刻プランナー</title>
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --card: #ffffff;
+    --text: #24211d;
+    --text-dim: #6b665f;
+    --border: #e4dfd6;
+    --accent: #4d5b8a;
+    --accent-text: #ffffff;
+    --good: #2f7a4f;
+    --warn: #a9622a;
+    --bad: #b3432f;
+    --shadow: 0 1px 2px rgba(30,25,15,0.06), 0 4px 16px rgba(30,25,15,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a17;
+      --card: #262420;
+      --text: #ece8e0;
+      --text-dim: #a29c8f;
+      --border: #3a362f;
+      --accent: #8b9adf;
+      --accent-text: #1b1a17;
+      --good: #6fd196;
+      --warn: #e0a05c;
+      --bad: #f0806b;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 64px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  .sub {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    margin: 0 0 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    font-size: 1rem;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  label { display: block; font-size: 0.85rem; color: var(--text-dim); margin: 12px 0 4px; }
+  label:first-child { margin-top: 0; }
+  input[type="text"], input[type="number"], input[type="time"] {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+  details summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 0.85rem;
+    margin-top: 10px;
+  }
+  details[open] summary { margin-bottom: 10px; }
+  .help {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+  .help a { color: var(--accent); }
+  .help ol { margin: 6px 0 0; padding-left: 18px; }
+  .help li { margin-bottom: 4px; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-text); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .result-card { text-align: center; padding: 28px 20px; }
+  .result-label { font-size: 0.85rem; color: var(--text-dim); }
+  .result-time {
+    font-size: 2.6rem;
+    font-weight: 700;
+    margin: 6px 0 4px;
+    letter-spacing: 0.02em;
+  }
+  .result-note { font-size: 0.85rem; color: var(--text-dim); }
+  .result-note.warn { color: var(--warn); }
+  .result-note.bad { color: var(--bad); }
+  .cycles { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .cycle-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+  .cycle-chip.chosen { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .event-list { list-style: none; margin: 0; padding: 0; }
+  .event-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  .event-item:last-child { border-bottom: none; }
+  .event-time { color: var(--text-dim); flex-shrink: 0; width: 92px; font-variant-numeric: tabular-nums; }
+  .event-title { flex: 1; }
+  .empty { color: var(--text-dim); font-size: 0.9rem; text-align: center; padding: 12px 0; }
+  .err {
+    background: color-mix(in srgb, var(--bad) 12%, var(--card));
+    border: 1px solid var(--bad);
+    color: var(--bad);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    margin-top: 12px;
+  }
+  .err a { color: inherit; }
+  footer { text-align: center; font-size: 0.75rem; color: var(--text-dim); margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>就寝時刻プランナー</h1>
+  <p class="sub">Googleカレンダーの明日の予定から、逆算しておすすめの就寝時刻を提案します。データはすべてブラウザ内で処理され、Google以外の外部サーバーには送信されません。</p>
+
+  <div class="card">
+    <h2><span class="step-num">1</span>Googleカレンダーの設定</h2>
+    <label for="clientId">Google OAuth クライアントID</label>
+    <input type="text" id="clientId" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off">
+    <div class="btn-row">
+      <button class="btn-primary" id="googleLoginBtn">Googleでログイン</button>
+      <button id="googleLogoutBtn" style="display:none;">ログアウト</button>
+    </div>
+    <p class="sub" id="loginStatus" style="margin:8px 0 0;">未ログイン</p>
+    <details id="helpDetails">
+      <summary>クライアントIDの取得方法（初回のみ）</summary>
+      <div class="help">
+        <ol>
+          <li>Google Cloud Consoleでプロジェクトを作成し、「Google Calendar API」を有効化</li>
+          <li>「APIとサービス」→「認証情報」→「認証情報を作成」→「OAuthクライアントID」を選択</li>
+          <li>アプリケーションの種類は「ウェブアプリケーション」を選択</li>
+          <li>「承認済みのJavaScript生成元」に、このページを開くURL（例: https://example.com）を追加</li>
+          <li>発行されたクライアントIDを上の欄に貼り付け</li>
+        </ol>
+        <p>※ このページをローカルファイル（file://）として開いている場合はGoogleログインが機能しません。http(s)でホストして開いてください。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">2</span>睡眠の設定</h2>
+    <div class="row">
+      <div>
+        <label for="sleepHours">目標睡眠時間（時間）</label>
+        <input type="number" id="sleepHours" min="3" max="12" step="0.5" value="7.5">
+      </div>
+      <div>
+        <label for="prepMin">起床〜予定開始までの準備時間（分）</label>
+        <input type="number" id="prepMin" min="0" max="240" step="5" value="60">
+      </div>
+    </div>
+    <label for="fallbackTime">翌日に予定がない場合の基準就寝時刻</label>
+    <input type="time" id="fallbackTime" value="23:30">
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">3</span>明日の予定と提案</h2>
+    <div class="btn-row">
+      <button class="btn-primary" id="fetchBtn">明日の予定を取得</button>
+    </div>
+    <div id="eventsWrap" style="margin-top:14px;"></div>
+    <div class="err" id="fetchErr" style="display:none;"></div>
+  </div>
+
+  <div class="card result-card" id="resultCard" style="display:none;">
+    <div class="result-label">おすすめの就寝時刻</div>
+    <div class="result-time" id="resultTime">--:--</div>
+    <div class="result-note" id="resultNote"></div>
+    <div class="cycles" id="cycleChips"></div>
+  </div>
+
+  <footer>すべての処理はこの端末のブラウザ内で完結します（Google Calendar APIへの直接アクセスのみ）。</footer>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const clientIdInput = $("clientId");
+  const googleLoginBtn = $("googleLoginBtn");
+  const googleLogoutBtn = $("googleLogoutBtn");
+  const loginStatus = $("loginStatus");
+  const fetchBtn = $("fetchBtn");
+  const fetchErr = $("fetchErr");
+  const eventsWrap = $("eventsWrap");
+  const resultCard = $("resultCard");
+  const resultTime = $("resultTime");
+  const resultNote = $("resultNote");
+  const cycleChips = $("cycleChips");
+  const sleepHoursInput = $("sleepHours");
+  const prepMinInput = $("prepMin");
+  const fallbackTimeInput = $("fallbackTime");
+
+  // ---- persisted settings ----
+  const STORE_KEY = "bedtimePlanner.settings.v3";
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      if (s.clientId) clientIdInput.value = s.clientId;
+      if (s.sleepHours) sleepHoursInput.value = s.sleepHours;
+      if (s.prepMin != null) prepMinInput.value = s.prepMin;
+      if (s.fallbackTime) fallbackTimeInput.value = s.fallbackTime;
+    } catch (e) { /* ignore corrupt storage */ }
+  }
+  function saveSettings() {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      clientId: clientIdInput.value.trim(),
+      sleepHours: sleepHoursInput.value,
+      prepMin: prepMinInput.value,
+      fallbackTime: fallbackTimeInput.value,
+    }));
+  }
+  [clientIdInput, sleepHoursInput, prepMinInput, fallbackTimeInput].forEach((el) => {
+    el.addEventListener("change", saveSettings);
+  });
+  loadSettings();
+
+  // ---- Google OAuth (Google Identity Services) ----
+  const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+  let accessToken = null;
+  let tokenExpiresAt = 0;
+  let tokenClient = null;
+
+  function updateLoginUI() {
+    const loggedIn = !!accessToken;
+    loginStatus.textContent = loggedIn ? "ログイン済み" : "未ログイン";
+    googleLogoutBtn.style.display = loggedIn ? "" : "none";
+  }
+
+  function getAccessToken() {
+    return new Promise((resolve, reject) => {
+      if (accessToken && Date.now() < tokenExpiresAt - 5000) {
+        resolve(accessToken);
+        return;
+      }
+      const clientId = clientIdInput.value.trim();
+      if (!clientId) { reject(new Error("Google OAuthクライアントIDを入力してください。")); return; }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        reject(new Error("Google Identity Servicesの読み込みに失敗しました。時間をおいて再度お試しください。"));
+        return;
+      }
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: CALENDAR_SCOPE,
+        callback: (resp) => {
+          if (resp.error) { reject(new Error("ログインに失敗しました: " + resp.error)); return; }
+          accessToken = resp.access_token;
+          tokenExpiresAt = Date.now() + (resp.expires_in * 1000);
+          updateLoginUI();
+          resolve(accessToken);
+        },
+        error_callback: (err) => {
+          reject(new Error("ログインがキャンセルされました: " + (err && err.type || "unknown")));
+        },
+      });
+      tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+    });
+  }
+
+  googleLoginBtn.addEventListener("click", async () => {
+    saveSettings();
+    showErr(fetchErr, "");
+    try {
+      await getAccessToken();
+    } catch (e) {
+      showErr(fetchErr, escapeHtml(e.message || String(e)));
+    }
+  });
+
+  googleLogoutBtn.addEventListener("click", () => {
+    if (accessToken && window.google && google.accounts && google.accounts.oauth2) {
+      google.accounts.oauth2.revoke(accessToken, () => {});
+    }
+    accessToken = null;
+    tokenExpiresAt = 0;
+    updateLoginUI();
+  });
+
+  function showErr(el, html) {
+    if (!html) { el.style.display = "none"; el.innerHTML = ""; return; }
+    el.style.display = "block";
+    el.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ---------------- fetch + render ----------------
+
+  function tomorrowDate() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  }
+
+  async function fetchTomorrowEvents() {
+    const token = await getAccessToken();
+    const tmr = tomorrowDate();
+    const rangeStart = new Date(tmr.getFullYear(), tmr.getMonth(), tmr.getDate(), 0, 0, 0);
+    const rangeEnd = new Date(tmr.getFullYear(), tmr.getMonth(), tmr.getDate(), 23, 59, 59);
+    const params = new URLSearchParams({
+      timeMin: rangeStart.toISOString(),
+      timeMax: rangeEnd.toISOString(),
+      singleEvents: "true",
+      orderBy: "startTime",
+      maxResults: "50",
+    });
+    let res;
+    try {
+      res = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?" + params.toString(), {
+        headers: { Authorization: "Bearer " + token },
+      });
+    } catch (e) {
+      throw { html: "Googleカレンダーへの取得に失敗しました。ネットワーク接続を確認してください。" };
+    }
+    if (res.status === 401) {
+      accessToken = null;
+      tokenExpiresAt = 0;
+      updateLoginUI();
+      throw { html: "認証の有効期限が切れました。もう一度「Googleでログイン」を押してください。" };
+    }
+    if (!res.ok) {
+      throw { html: "取得に失敗しました（HTTP " + res.status + "）。クライアントIDや権限を確認してください。" };
+    }
+    const data = await res.json();
+    return (data.items || [])
+      .filter((ev) => ev.status !== "cancelled" && ev.start)
+      .map((ev) => {
+        const allDay = !!ev.start.date;
+        const start = allDay ? new Date(ev.start.date + "T00:00:00") : new Date(ev.start.dateTime);
+        return { summary: ev.summary || "(タイトルなし)", start, allDay };
+      })
+      .sort((a, b) => a.start - b.start);
+  }
+
+  function renderEvents(events) {
+    if (!events.length) {
+      eventsWrap.innerHTML = '<p class="empty">明日の予定はありません</p>';
+      return;
+    }
+    const ul = document.createElement("ul");
+    ul.className = "event-list";
+    events.forEach((ev) => {
+      const li = document.createElement("li");
+      li.className = "event-item";
+      const timeStr = ev.allDay
+        ? "終日"
+        : ev.start.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      li.innerHTML =
+        '<span class="event-time">' + escapeHtml(timeStr) + '</span>' +
+        '<span class="event-title">' + escapeHtml(ev.summary) + '</span>';
+      ul.appendChild(li);
+    });
+    eventsWrap.innerHTML = "";
+    eventsWrap.appendChild(ul);
+  }
+
+  function computeAndRenderBedtime(events) {
+    const sleepHours = parseFloat(sleepHoursInput.value) || 7.5;
+    const prepMin = parseInt(prepMinInput.value, 10) || 0;
+    const timedEvents = events.filter((ev) => !ev.allDay);
+
+    if (!timedEvents.length) {
+      const [h, m] = (fallbackTimeInput.value || "23:30").split(":").map(Number);
+      const fallback = new Date();
+      fallback.setHours(h, m, 0, 0);
+      resultTime.textContent = fallback.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      resultNote.textContent = "明日は早い予定がないため、いつもの基準就寝時刻を表示しています";
+      resultNote.className = "result-note";
+      cycleChips.innerHTML = "";
+      resultCard.style.display = "block";
+      return;
+    }
+
+    const first = timedEvents[0];
+    const wakeTime = new Date(first.start.getTime() - prepMin * 60000);
+    const note = "「" + first.summary + "」(" + first.start.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "開始) の " + prepMin + "分前に起床する想定です";
+
+    const bedtime = new Date(wakeTime.getTime() - sleepHours * 3600000);
+    const now = new Date();
+    const hoursUntilBed = (bedtime - now) / 3600000;
+
+    resultTime.textContent = bedtime.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+    resultNote.textContent = note + "（起床目安 " + wakeTime.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "）";
+    resultNote.className = "result-note" + (hoursUntilBed < 0 ? " bad" : hoursUntilBed < 2 ? " warn" : "");
+
+    cycleChips.innerHTML = "";
+    [3, 4, 5, 6].forEach((cycles) => {
+      const cycleBedtime = new Date(wakeTime.getTime() - cycles * 90 * 60000);
+      const chip = document.createElement("span");
+      chip.className = "cycle-chip";
+      const diffMin = Math.abs(cycleBedtime - bedtime) / 60000;
+      if (diffMin < 20) chip.classList.add("chosen");
+      chip.textContent = cycles + "サイクル(" + (cycles * 1.5) + "h): " + cycleBedtime.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      cycleChips.appendChild(chip);
+    });
+
+    resultCard.style.display = "block";
+  }
+
+  fetchBtn.addEventListener("click", async () => {
+    showErr(fetchErr, "");
+    resultCard.style.display = "none";
+    eventsWrap.innerHTML = '<p class="empty">読み込み中...</p>';
+    fetchBtn.disabled = true;
+    saveSettings();
+    try {
+      const events = await fetchTomorrowEvents();
+      renderEvents(events);
+      computeAndRenderBedtime(events);
+    } catch (e) {
+      eventsWrap.innerHTML = "";
+      showErr(fetchErr, e.html || escapeHtml(e.message || String(e)));
+    } finally {
+      fetchBtn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
