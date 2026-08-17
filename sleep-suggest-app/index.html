@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>就寝・起床時間サジェスト</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <main class="container">
+    <h1>就寝・起床時間サジェスト</h1>
+    <p class="lead">Googleカレンダーの明日の最初の予定から、逆算しておすすめの就寝・起床時刻を提案します。</p>
+
+    <section class="card" id="settings-card">
+      <h2>設定</h2>
+      <div class="field-row">
+        <div class="field">
+          <label for="sleep-hours">目標睡眠時間（時間）</label>
+          <input type="number" id="sleep-hours" min="1" max="12" step="0.5" value="7">
+        </div>
+        <div class="field">
+          <label for="prep-buffer">起床後の準備バッファ（分）</label>
+          <input type="number" id="prep-buffer" min="0" max="180" step="5" value="60">
+        </div>
+        <div class="field">
+          <label for="default-wake">予定が無い日の起床時刻</label>
+          <input type="time" id="default-wake" value="07:00">
+        </div>
+      </div>
+      <button id="save-settings" class="btn secondary">設定を保存</button>
+      <p class="hint">Google OAuth クライアントIDはサーバー起動時に環境変数 <code>GOOGLE_OAUTH_CLIENT_ID</code> から読み込まれます。</p>
+    </section>
+
+    <section class="card">
+      <button id="signin-btn" class="btn primary" disabled>Googleカレンダーでログイン</button>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section class="card" id="calendar-card" hidden>
+      <h2>カレンダー選択</h2>
+      <div class="field">
+        <label for="calendar-select">参照するカレンダー</label>
+        <select id="calendar-select"></select>
+      </div>
+    </section>
+
+    <section class="card result-card" id="result-card" hidden>
+      <h2>提案</h2>
+      <div class="suggestion">
+        <div class="suggestion-item">
+          <span class="label">就寝時刻</span>
+          <span class="value" id="bedtime-value">--:--</span>
+          <span class="date" id="bedtime-date"></span>
+        </div>
+        <div class="arrow">→</div>
+        <div class="suggestion-item">
+          <span class="label">起床時刻</span>
+          <span class="value" id="waketime-value">--:--</span>
+          <span class="date" id="waketime-date"></span>
+        </div>
+      </div>
+      <p id="basis-note" class="hint"></p>
+    </section>
+
+    <section class="card" id="events-card" hidden>
+      <h2>明日の予定</h2>
+      <ul id="events-list"></ul>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
