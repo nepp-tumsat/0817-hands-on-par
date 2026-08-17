@@ -3,7 +3,6 @@ name: Deploy sleep-suggest-app to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["sleep-suggest-app/**"]
   workflow_dispatch:
 
 permissions:
@@ -24,18 +23,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Generate config.js from repository variable
+      - name: Prepare site directory
         env:
           GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
         run: |
+          mkdir -p dist
+          cp index.html style.css dist/
+          cp -r js dist/
           python3 -c 'import json,os; print("window.GOOGLE_CLIENT_ID = " + json.dumps(os.environ.get("GOOGLE_OAUTH_CLIENT_ID","")) + ";")' \
-            > sleep-suggest-app/config.js
+            > dist/config.js
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: sleep-suggest-app
+          path: dist
 
       - id: deployment
         uses: actions/deploy-pages@v4
