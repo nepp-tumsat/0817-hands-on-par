@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>睡眠時間アドバイザー</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="card">
+    <h1>😴 睡眠時間アドバイザー</h1>
+    <p class="lead">予定の開始時刻から逆算して、起床時刻と就寝時刻の目安を計算します。</p>
+
+    <section class="google-box" id="google-box">
+      <div id="google-not-configured" class="hidden">
+        Google連携は未設定です。<code>.env</code> にOAuthクライアント情報を設定するとカレンダーから予定を選べます（README参照）。
+      </div>
+      <div id="google-signed-out" class="hidden">
+        <a class="btn btn-google" href="/auth/google">Googleカレンダーと連携する</a>
+      </div>
+      <div id="google-signed-in" class="hidden">
+        <button class="btn btn-secondary" id="load-events-btn" type="button">カレンダーから予定を選ぶ</button>
+        <button class="btn btn-link" id="logout-btn" type="button">連携を解除</button>
+        <div id="events-list" class="events-list hidden"></div>
+      </div>
+    </section>
+
+    <form id="sleep-form">
+      <label class="field">
+        <span>予定の開始時刻</span>
+        <input type="datetime-local" id="start-time" required />
+      </label>
+
+      <label class="field">
+        <span>移動時間（分）</span>
+        <input type="number" id="travel-minutes" min="0" step="1" value="30" required />
+      </label>
+
+      <div class="field">
+        <span>準備時間の内訳</span>
+        <div id="prep-items" class="prep-items"></div>
+        <button type="button" id="add-prep-item" class="btn btn-secondary btn-small">＋ 項目を追加</button>
+        <div class="prep-total">準備時間 合計: <span id="prep-total-value">0</span> 分</div>
+      </div>
+
+      <label class="field">
+        <span>必要な睡眠時間（時間）</span>
+        <input type="number" id="sleep-hours" min="0" step="0.5" value="7.5" required />
+      </label>
+
+      <button type="submit" class="btn btn-primary">計算する</button>
+    </form>
+
+    <section id="result" class="result hidden">
+      <div class="result-row">
+        <span class="result-label">家を出る時刻</span>
+        <span class="result-value" id="result-leave"></span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">起床時刻</span>
+        <span class="result-value" id="result-wake"></span>
+      </div>
+      <div class="result-row highlight">
+        <span class="result-label">推奨 就寝時刻</span>
+        <span class="result-value" id="result-bed"></span>
+      </div>
+      <p id="result-warning" class="warning hidden"></p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

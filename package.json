@@ -1,0 +1,17 @@
+{
+  "name": "sleep-time-advisor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "予定の開始時刻・移動時間・準備時間・必要な睡眠時間から、起床時刻と就寝時刻を提案するWebアプリ",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "googleapis": "^140.0.1"
+  }
+}
